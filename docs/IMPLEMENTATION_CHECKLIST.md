@@ -73,8 +73,8 @@ A checked item means the corresponding local implementation or verification acti
 - [x] Add `docs/ARCHITECTURE.md` and `docs/ROADMAP.md`.
 - [x] Add `docs/VERIFICATION.md` with commands, browser evidence, and remaining gates.
 - [x] Include genuine screenshots; do not fabricate a media-success capture.
-- [ ] Commit the final verified documentation/accessibility checkpoint.
-- [ ] Publish the requested public `creatorflow-ai-creative-agent` repository link and record it here.
+- [x] Commit the final verified documentation/accessibility checkpoint as `eca1e05`.
+- [ ] Publish the requested public `creatorflow-ai-creative-agent` repository link and record it here. **Blocked:** GitHub returned HTTP 403 for both rename and repository creation; reconnect GitHub in Arena.
 
 ## Live acceptance gate — open
 
