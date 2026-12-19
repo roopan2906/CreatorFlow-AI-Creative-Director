@@ -36,6 +36,7 @@ test("HTTP API enforces guest ownership, settings, validation, and configuration
   assert.equal(emptyList.status, 200);
   const cookie = guestCookie(emptyList);
   assert.match(emptyList.headers.get("set-cookie") ?? "", /HttpOnly/i);
+  assert.match(emptyList.headers.get("set-cookie") ?? "", /SameSite=Lax/i);
   assert.deepEqual(await emptyList.json(), []);
 
   const createdResponse = await fetch(`${server.baseUrl}/api/conversations`, {
@@ -101,6 +102,38 @@ test("HTTP API enforces guest ownership, settings, validation, and configuration
   });
   const detailBody = (await detail.json()) as ConversationDetail;
   assert.equal(detailBody.messages[0].deliveryStatus, "failed");
+});
+
+test("guest cookie supports an explicit trusted HTTPS iframe preview mode", async (context) => {
+  const previousSameSite = process.env.COOKIE_SAME_SITE;
+  process.env.COOKIE_SAME_SITE = "none";
+  context.after(() => {
+    if (previousSameSite === undefined) {
+      delete process.env.COOKIE_SAME_SITE;
+    } else {
+      process.env.COOKIE_SAME_SITE = previousSameSite;
+    }
+  });
+
+  const temporary = await createTemporaryStore();
+  context.after(temporary.cleanup);
+  const app = createApp({
+    store: temporary.store,
+    frontendDist: false,
+    disableRateLimits: true,
+    getAgentClient: () => {
+      throw new Error("Not needed for cookie verification");
+    },
+  });
+  const server = await startTestServer(app);
+  context.after(server.close);
+
+  const response = await fetch(`${server.baseUrl}/api/conversations`);
+  assert.equal(response.status, 200);
+  const cookie = response.headers.get("set-cookie") ?? "";
+  assert.match(cookie, /HttpOnly/i);
+  assert.match(cookie, /SameSite=None/i);
+  assert.match(cookie, /Secure/i);
 });
 
 test("production static hosting serves the SPA without intercepting API routes", async (context) => {

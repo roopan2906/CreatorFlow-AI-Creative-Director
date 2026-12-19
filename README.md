@@ -65,6 +65,14 @@ NODE_ENV=production npm run start --workspace backend
 
 Open `http://localhost:3001`. Express serves `frontend/dist`, falls back to `index.html` for non-API SPA routes, and keeps API 404s as JSON. `HOST` and `PORT` can override the defaults. Deploy behind HTTPS: production enables the Secure guest cookie. Run only one backend process with the local JSON repository.
 
+For a **trusted HTTPS iframe preview** such as Arena, start the backend with `COOKIE_SAME_SITE=none` so cross-site API subrequests retain the guest session:
+
+```bash
+COOKIE_SAME_SITE=none NODE_ENV=production npm run start --workspace backend
+```
+
+The default remains `SameSite=Lax` for normal top-level deployments. `SameSite=None` is an embed-specific compatibility setting, not a substitute for authentication; review CSRF and third-party cookie requirements before using it in a public production deployment.
+
 ## Verification
 
 ```bash
@@ -77,9 +85,9 @@ npm run build
 npm audit
 ```
 
-The current suite has **17 passing tests** covering command idempotency, follow-up context, configuration recovery, pending-input validation, cancellation recovery, guest isolation, settings, SSE projection, static hosting, persistence, serializers, media refresh/download, URL validation, and download limits. SDK and HTTP test doubles are explicit; these are not live fal tests.
+The current suite has **18 passing tests** covering command idempotency, follow-up context, configuration recovery, pending-input validation, cancellation recovery, guest isolation, settings, SSE projection, static hosting, persistence, serializers, media refresh/download, URL validation, and download limits. SDK and HTTP test doubles are explicit; these are not live fal tests.
 
-Real Chromium verification covered desktop/mobile rendering, failure and retry, reload persistence, settings, empty Explore, SPA routes, history clearing, mobile focus trapping/Escape/restoration, and seven axe WCAG A/AA audits with zero violations. See [verification evidence](docs/VERIFICATION.md) and the genuine captures below.
+Real Chromium verification covered desktop/mobile rendering, failure and retry, reload persistence, settings, empty Explore, SPA routes, history clearing, mobile focus trapping/Escape/restoration, a cross-site iframe session regression, and seven axe WCAG A/AA audits with zero violations. See [verification evidence](docs/VERIFICATION.md) and the genuine captures below.
 
 ### Real Agent smoke test
 

@@ -77,7 +77,8 @@ The mobile drawer hides off-screen links from focus, makes the background inert,
 - Owner checks apply to conversations, responses, artifacts, commands, and settings.
 - Media downloads require HTTPS, reject redirects, use a 30-second upstream timeout, and enforce the 25 MB limit after as well as before buffering.
 - Production serves static assets with SPA fallback only for non-API GET/HEAD requests; API failures remain JSON.
-- Guest cookies are an MVP isolation mechanism, **not authentication**. Public multi-tenant deployment needs real auth, a shared database, and a broader abuse/security review.
+- Guest cookies are an MVP isolation mechanism, **not authentication**. They default to `SameSite=Lax`; a trusted HTTPS iframe preview can opt into `COOKIE_SAME_SITE=none` so cross-site API subrequests retain the guest ID. That embed mode requires Secure cookies and a fresh CSRF/third-party-cookie review before public production use.
+- Public multi-tenant deployment needs real auth, a shared database, and a broader abuse/security review.
 
 ## Verification boundary
 

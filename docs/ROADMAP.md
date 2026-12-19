@@ -17,7 +17,7 @@
 - [x] Explore gallery, media preview/source opening, fresh URL retrieval, and limited backend download.
 - [x] Expired, malformed, preview-failure, empty, loading, partial, and failure UI states.
 - [x] Responsive accessible shell, mobile focus management, and reduced motion.
-- [x] Strict typechecks, lint, formatting, production builds, 17 Node tests, and Chromium/axe verification.
+- [x] Strict typechecks, lint, formatting, production builds, 18 Node tests, and Chromium/axe verification.
 
 ### Live acceptance gate — still open
 

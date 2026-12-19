@@ -10,19 +10,19 @@ The following commands completed successfully:
 npm run format:check     Prettier formatting
 npm run typecheck        Shared build + strict backend/frontend TypeScript
 npm run lint             ESLint, zero errors/warnings
-npm test                 17/17 Node tests passed
+npm test                 18/18 Node tests passed
 npm run check:agent      Official SDK exports and initialization; no generation
 npm run build            Shared, backend, and frontend production builds
 npm audit                0 vulnerabilities
 ```
 
-The 17 tests cover:
+The 18 tests cover:
 
 - idempotent message retry and follow-up conversation/artifact context;
 - configuration-failure recovery with the same command;
 - clarification validation, same-response answers, and accepted-answer retry;
 - cancellation failure recovery with the original idempotency key across browser command IDs;
-- guest ownership, settings, validation, and configuration errors;
+- guest ownership, settings, validation, configuration errors, and default/iframe cookie attributes;
 - production static/SPA hosting without intercepting API 404s;
 - SSE complete `ResponseResult` snapshots and final artifact persistence;
 - artifact refresh persistence, owner isolation, successful test-double download, malformed/HTTP URL rejection, and the 25 MB limit;
@@ -54,6 +54,16 @@ Passed interactions:
 10. Unknown SPA routes render the not-found page through Express fallback.
 11. Clear-history confirmation deletes the current guest's conversations.
 12. The only console errors were the two expected HTTP 503 resource messages from the intentional credential-guard submissions/retry.
+
+### Cross-site iframe session regression
+
+A separate Chromium reproduction embedded the app from `127.0.0.1` inside a parent page on `localhost`, creating a cross-site iframe context.
+
+- **Before the fix:** the default `SameSite=Lax` cookie was not sent by the subsequent API subrequest. The UI reproduced “Conversation unavailable / Conversation not found,” and persistence contained one empty conversation with no command.
+- **After the fix:** with `COOKIE_SAME_SITE=none` on the trusted HTTPS-preview configuration, the identical workflow retained one guest owner, one user message, and one saved command. It reached the real missing-`FAL_KEY` recovery screen instead of the routing error.
+- The production preview was restarted with this embed-specific setting, and the two empty stale conversations created by the original bug were removed.
+
+This verifies session continuity, not live generation. `SameSite=None` remains limited to trusted HTTPS embeds and requires security review before broader production use.
 
 ### Accessibility
 

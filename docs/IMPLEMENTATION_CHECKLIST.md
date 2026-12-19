@@ -52,13 +52,14 @@ A checked item means the corresponding local implementation or verification acti
 - [x] Fix muted-text contrast and verify seven axe WCAG A/AA states with zero violations.
 - [x] Verify mobile focus containment, Escape, focus restoration, and reduced-motion behavior in Chromium.
 - [x] Capture six genuine desktop/mobile browser screenshots.
+- [x] Reproduce and fix the cross-site iframe guest-cookie failure; verify the same workflow retains one owner, message, and command with `COOKIE_SAME_SITE=none`.
 
 ## Phase 5 — Full local verification
 
 - [x] Prettier formatting check.
 - [x] Strict shared/backend/frontend typechecks.
 - [x] ESLint with zero errors/warnings.
-- [x] **17/17 Node tests passed.**
+- [x] **18/18 Node tests passed.**
 - [x] Offline official SDK export/initialization check; no generation request.
 - [x] Shared, backend, and frontend production builds.
 - [x] Production HTTP, SPA fallback, and health API checks.
