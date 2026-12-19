@@ -1,4 +1,4 @@
-import { isSnapshotStopped, type AgentSnapshotView } from "@creatorflow/shared";
+import { isSnapshotStopped, type ResponseResult } from "@creatorflow/shared";
 import { Router, type RequestHandler, type Response } from "express";
 import { HttpError } from "../middleware/http-error.js";
 import { validateBody } from "../middleware/validate-body.js";
@@ -6,12 +6,12 @@ import type { AgentOrchestrationService } from "../services/agent-orchestration.
 import { answerSubmissionSchema, cancelResponseSchema } from "../validation/schemas.js";
 import { requiredParam } from "../utils/params.js";
 
-function writeSnapshot(response: Response, snapshot: AgentSnapshotView): void {
+function writeSnapshot(response: Response, result: ResponseResult): void {
   if (response.destroyed) {
     return;
   }
   response.write(
-    `id: ${snapshot.sequenceNumber}\nevent: snapshot\ndata: ${JSON.stringify(snapshot)}\n\n`,
+    `id: ${result.snapshot.sequenceNumber}\nevent: snapshot\ndata: ${JSON.stringify(result)}\n\n`,
   );
 }
 
@@ -46,7 +46,7 @@ export function createResponseRoutes(
     try {
       const initial = await orchestration.getResponse(request.guestId, responseId);
       prepareEventStream(response);
-      writeSnapshot(response, initial.snapshot);
+      writeSnapshot(response, initial);
 
       if (!isSnapshotStopped(initial.snapshot)) {
         heartbeat = setInterval(() => {
@@ -59,7 +59,7 @@ export function createResponseRoutes(
           request.guestId,
           responseId,
           controller.signal,
-          (snapshot) => writeSnapshot(response, snapshot),
+          (result) => writeSnapshot(response, result),
         );
       }
 

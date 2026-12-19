@@ -57,7 +57,7 @@ export class AgentOrchestrationService {
     ownerId: string,
     responseId: string,
     signal: AbortSignal,
-    onSnapshot: (snapshot: AgentSnapshotView) => void | Promise<void>,
+    onSnapshot: (result: ResponseResult) => void | Promise<void>,
   ): Promise<void> {
     const conversation = await this.locateResponse(ownerId, responseId);
     const stream = this.agent().responses.stream(responseId, {
@@ -68,7 +68,7 @@ export class AgentOrchestrationService {
 
     for await (const response of stream) {
       const result = await this.projectResponse(ownerId, conversation.id, response);
-      await onSnapshot(result.snapshot);
+      await onSnapshot(result);
       if (isSnapshotStopped(result.snapshot)) {
         break;
       }
@@ -563,6 +563,18 @@ export class AgentOrchestrationService {
     refineArtifactId: string | null,
   ): void {
     this.assertNoSavedSubmission(conversation);
+    const awaitingInput = conversation.messages.some(
+      (message) =>
+        message.response &&
+        (message.response.pendingInputs.length > 0 || message.response.pendingSubmission !== null),
+    );
+    if (awaitingInput) {
+      throw new HttpError(
+        409,
+        "INPUT_PENDING",
+        "Answer the agent’s pending input or retry its saved answer before starting another request.",
+      );
+    }
     if (conversation.activeResponseId) {
       throw new HttpError(
         409,

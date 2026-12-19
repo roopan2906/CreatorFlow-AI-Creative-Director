@@ -212,6 +212,18 @@ test("clarifications are validated, answered with the same response ID, and safe
   });
 
   await assert.rejects(
+    orchestration.submitMessage("owner-a", created.id, {
+      commandId: "command-while-waiting",
+      content: "Ignore the question and generate something else",
+      refineArtifactId: null,
+    }),
+    (error: unknown) => {
+      assert.equal((error as HttpError).code, "INPUT_PENDING");
+      return true;
+    },
+  );
+
+  await assert.rejects(
     orchestration.answerInput("owner-a", "resp_question", {
       commandId: "answer-invalid",
       inputRequestId: "input_1",

@@ -1,8 +1,15 @@
 import assert from "node:assert/strict";
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import test from "node:test";
 import type { AgentClient, AgentResponseView } from "@fal-ai/client";
 import { createApp } from "../src/app.js";
-import type { ApiErrorView, ConversationDetail, WorkspaceSettings } from "@creatorflow/shared";
+import type {
+  ApiErrorView,
+  ConversationDetail,
+  ResponseResult,
+  WorkspaceSettings,
+} from "@creatorflow/shared";
 import { createTemporaryStore, guestCookie, responseFixture, startTestServer } from "./helpers.js";
 
 const jsonHeaders = { "Content-Type": "application/json" };
@@ -13,6 +20,7 @@ test("HTTP API enforces guest ownership, settings, validation, and configuration
   const app = createApp({
     store: temporary.store,
     disableRateLimits: true,
+    frontendDist: false,
     getAgentClient: () => {
       throw new Error("FAL_KEY is not configured");
     },
@@ -95,6 +103,46 @@ test("HTTP API enforces guest ownership, settings, validation, and configuration
   assert.equal(detailBody.messages[0].deliveryStatus, "failed");
 });
 
+test("production static hosting serves the SPA without intercepting API routes", async (context) => {
+  const temporary = await createTemporaryStore();
+  context.after(temporary.cleanup);
+  const frontendDist = join(temporary.directory, "frontend");
+  await mkdir(join(frontendDist, "assets"), { recursive: true });
+  await writeFile(
+    join(frontendDist, "index.html"),
+    "<!doctype html><title>CreatorFlow test</title>",
+  );
+  await writeFile(join(frontendDist, "assets", "app.js"), "console.log('creatorflow');");
+  const app = createApp({
+    store: temporary.store,
+    frontendDist,
+    disableRateLimits: true,
+    getAgentClient: () => {
+      throw new Error("Not needed for static hosting");
+    },
+  });
+  const server = await startTestServer(app);
+  context.after(server.close);
+
+  const index = await fetch(`${server.baseUrl}/`);
+  assert.equal(index.status, 200);
+  assert.match(index.headers.get("content-type") ?? "", /text\/html/);
+  assert.match(await index.text(), /CreatorFlow test/);
+
+  const spaRoute = await fetch(`${server.baseUrl}/c/conversation-1`);
+  assert.equal(spaRoute.status, 200);
+  assert.match(await spaRoute.text(), /CreatorFlow test/);
+
+  const asset = await fetch(`${server.baseUrl}/assets/app.js`);
+  assert.equal(asset.status, 200);
+  assert.match(await asset.text(), /creatorflow/);
+
+  const apiMissing = await fetch(`${server.baseUrl}/api/not-a-route`);
+  assert.equal(apiMissing.status, 404);
+  assert.match(apiMissing.headers.get("content-type") ?? "", /application\/json/);
+  assert.equal(((await apiMissing.json()) as ApiErrorView).error.code, "NOT_FOUND");
+});
+
 test("SSE streams complete snapshots and persists the final artifact", async (context) => {
   const temporary = await createTemporaryStore();
   context.after(temporary.cleanup);
@@ -140,6 +188,7 @@ test("SSE streams complete snapshots and persists the final artifact", async (co
     store: temporary.store,
     getAgentClient: () => agent,
     disableRateLimits: true,
+    frontendDist: false,
   });
   const server = await startTestServer(app);
   context.after(server.close);
@@ -173,6 +222,13 @@ test("SSE streams complete snapshots and persists the final artifact", async (co
   assert.equal(body.match(/event: snapshot/g)?.length, 2);
   assert.match(body, /"status":"completed"/);
   assert.match(body, /https:\/\/media\.example\/stream\.png/);
+  const snapshots = body
+    .split("\n")
+    .filter((line) => line.startsWith("data: "))
+    .map((line) => JSON.parse(line.slice(6)) as ResponseResult);
+  assert.equal(snapshots[0].conversation.id, created.id);
+  assert.equal(snapshots[1].conversation.messages.at(-1)?.content, "Done");
+  assert.equal(snapshots[1].conversation.artifacts[0].id, "artifact_stream");
 
   const detail = await fetch(`${server.baseUrl}/api/conversations/${created.id}`, {
     headers: { Cookie: cookie },

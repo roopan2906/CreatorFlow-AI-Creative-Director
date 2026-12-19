@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import express, { type Express } from "express";
 import type { AgentClient } from "@fal-ai/client";
 import { errorHandler } from "./middleware/error-handler.js";
@@ -18,7 +20,11 @@ export interface AppOptions {
   store?: ConversationStore;
   getAgentClient?: () => AgentClient;
   disableRateLimits?: boolean;
+  /** Built React assets. Pass false in API-only tests or deployments. */
+  frontendDist?: string | false;
 }
+
+const DEFAULT_FRONTEND_DIST = fileURLToPath(new URL("../../frontend/dist", import.meta.url));
 
 export function createApp(options: AppOptions = {}): Express {
   const app = express();
@@ -53,11 +59,42 @@ export function createApp(options: AppOptions = {}): Express {
   app.use("/api/artifacts", createArtifactRoutes(conversations, media));
   app.use("/api/settings", createSettingsRoutes(conversations));
 
-  app.use((_request, response) => {
+  app.use("/api", (_request, response) => {
     response.status(404).json({
       error: {
         code: "NOT_FOUND",
         message: "The requested API route does not exist.",
+      },
+    });
+  });
+
+  const frontendDist =
+    options.frontendDist === undefined ? DEFAULT_FRONTEND_DIST : options.frontendDist;
+  if (frontendDist && existsSync(frontendDist)) {
+    app.use(
+      express.static(frontendDist, {
+        index: false,
+        maxAge: process.env.NODE_ENV === "production" ? "1h" : 0,
+      }),
+    );
+    app.use((request, response, next) => {
+      if ((request.method !== "GET" && request.method !== "HEAD") || !request.accepts("html")) {
+        next();
+        return;
+      }
+      response.sendFile("index.html", { root: frontendDist }, (error) => {
+        if (error) {
+          next(error);
+        }
+      });
+    });
+  }
+
+  app.use((_request, response) => {
+    response.status(404).json({
+      error: {
+        code: "NOT_FOUND",
+        message: "The requested route does not exist.",
       },
     });
   });

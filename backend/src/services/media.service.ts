@@ -67,6 +67,14 @@ export class MediaService {
           conversation.artifacts[index] = record;
           updated ??= record;
         }
+        for (const message of conversation.messages) {
+          if (message.response) {
+            message.response.artifacts = message.response.artifacts.map((item) =>
+              item.id === artifactId ? artifact : item,
+            );
+            message.updatedAt = now;
+          }
+        }
       }
 
       if (!updated) {
