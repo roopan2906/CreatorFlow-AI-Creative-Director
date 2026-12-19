@@ -1,0 +1,6 @@
+node_modules/
+**/dist/
+coverage/
+backend/data/
+package-lock.json
+*.tsbuildinfo
