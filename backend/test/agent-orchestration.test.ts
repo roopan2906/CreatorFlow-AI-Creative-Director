@@ -262,3 +262,55 @@ test("clarifications are validated, answered with the same response ID, and safe
   await orchestration.answerInput("owner-a", "resp_question", answer);
   assert.equal(answerCalls, 1, "An accepted answer retry must only re-read the response");
 });
+
+test("cancellation recovery preserves the saved idempotency key across browser command IDs", async (context) => {
+  const temporary = await createTemporaryStore();
+  context.after(temporary.cleanup);
+  const conversations = new ConversationService(temporary.store);
+  const created = await conversations.create("owner-a");
+  let currentResponse = responseFixture({ id: "resp_cancel", status: "in_progress" });
+  let cancelCalls = 0;
+  let failNextCancel = true;
+  const idempotencyKeys: string[] = [];
+  const agent = {
+    responses: {
+      create: async () => currentResponse,
+      retrieve: async () => currentResponse,
+      cancel: async (_responseId: string, options: { idempotencyKey?: string }) => {
+        cancelCalls += 1;
+        idempotencyKeys.push(options.idempotencyKey ?? "");
+        if (failNextCancel) {
+          failNextCancel = false;
+          throw new Error("Simulated uncertain cancellation failure");
+        }
+        currentResponse = responseFixture({
+          id: "resp_cancel",
+          status: "cancelled",
+          phase: "finished",
+        });
+        return currentResponse;
+      },
+    },
+  } as unknown as AgentClient;
+  const orchestration = new AgentOrchestrationService(temporary.store, () => agent);
+  await orchestration.submitMessage("owner-a", created.id, {
+    commandId: "command-cancel-message",
+    content: "Generate an image to cancel",
+    refineArtifactId: null,
+  });
+
+  await assert.rejects(
+    orchestration.cancelResponse("owner-a", "resp_cancel", "command-cancel-original"),
+  );
+  const recovered = await orchestration.cancelResponse(
+    "owner-a",
+    "resp_cancel",
+    "command-cancel-after-reload",
+  );
+  assert.equal(recovered.snapshot.status, "cancelled");
+  assert.equal(cancelCalls, 2);
+  assert.deepEqual(idempotencyKeys, ["command-cancel-original", "command-cancel-original"]);
+
+  await orchestration.cancelResponse("owner-a", "resp_cancel", "command-cancel-third");
+  assert.equal(cancelCalls, 2, "An accepted cancellation must only be observed again");
+});

@@ -78,7 +78,7 @@ export function GenerationStatus({
         )}
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium text-zinc-200">{label}</p>
-          <p className="mt-1 text-xs leading-5 text-zinc-500">{detail}</p>
+          <p className="mt-1 text-xs leading-5 text-ink-subtle">{detail}</p>
         </div>
         {onCancel && isActive ? (
           <Button
@@ -99,12 +99,12 @@ export function GenerationStatus({
             <li key={operation.id} className="text-xs leading-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-zinc-400">{operation.name}</span>
-                <span className="rounded-full border border-zinc-800 px-2 py-0.5 text-[10px] text-zinc-500">
+                <span className="rounded-full border border-zinc-800 px-2 py-0.5 text-[10px] text-ink-subtle">
                   {operation.status.replaceAll("_", " ")}
                 </span>
               </div>
               {operation.progress ? (
-                <p className="mt-1 text-zinc-600">
+                <p className="mt-1 text-ink-subtle">
                   {operation.progress.message ?? "Progress"}
                   {operation.progress.total !== null
                     ? ` · ${operation.progress.completed}/${operation.progress.total}`

@@ -62,16 +62,30 @@ export function ChatMessage({
         </div>
 
         {referencedArtifact ? (
-          <div className="flex items-center gap-2 text-xs text-zinc-500">
+          <div className="flex items-center gap-2 text-xs text-ink-subtle">
             <Image className="size-3.5 text-violet-400" aria-hidden="true" />
             Reference: generated {referencedArtifact.mediaType ?? referencedArtifact.kind}
           </div>
         ) : null}
 
         {message.deliveryStatus === "sending" ? (
-          <p className="text-xs text-zinc-500" role="status">
-            Saving and submitting this request…
-          </p>
+          <div className="rounded-xl border border-amber-900/60 bg-amber-950/20 p-3">
+            <p className="text-xs leading-5 text-amber-200" role="status">
+              Submission is not confirmed. It may still be running remotely; resume uses the same
+              saved command to check or retry it safely.
+            </p>
+            {message.commandId ? (
+              <Button
+                variant="secondary"
+                className="mt-3 min-h-8 px-3 py-1 text-xs"
+                isLoading={retrying}
+                onClick={() => void onRetryMessage(message)}
+              >
+                <RotateCcw className="size-3.5" aria-hidden="true" />
+                {message.answerRequest ? "Resume saved answer" : "Resume saved request"}
+              </Button>
+            ) : null}
+          </div>
         ) : null}
 
         {failed ? (

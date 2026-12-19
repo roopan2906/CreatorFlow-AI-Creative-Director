@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+@theme inline {
+  --color-ink-subtle: #92929e;
+}
+
 :root {
   font-family:
     Inter,
@@ -51,9 +55,8 @@ summary {
 .reduce-motion *::before,
 .reduce-motion *::after {
   scroll-behavior: auto !important;
-  animation-duration: 0.01ms !important;
-  animation-iteration-count: 1 !important;
-  transition-duration: 0.01ms !important;
+  animation: none !important;
+  transition: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -61,8 +64,7 @@ summary {
   *::before,
   *::after {
     scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    animation: none !important;
+    transition: none !important;
   }
 }

@@ -91,7 +91,16 @@ export class MediaService {
       throw new HttpError(404, "FILE_NOT_FOUND", "The requested artifact file does not exist.");
     }
 
-    const url = new URL(file.url);
+    let url: URL;
+    try {
+      url = new URL(file.url);
+    } catch {
+      throw new HttpError(
+        502,
+        "MEDIA_URL_INVALID",
+        "The media URL is malformed. Refresh it and try again.",
+      );
+    }
     if (url.protocol !== "https:") {
       throw new HttpError(502, "MEDIA_URL_INVALID", "The media URL must use HTTPS.");
     }

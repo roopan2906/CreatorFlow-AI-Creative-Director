@@ -3,16 +3,13 @@ import type { AgentArtifactView, AgentFileView } from "@creatorflow/shared";
 import { Download, Expand, File, Image, RefreshCw, Video } from "lucide-react";
 import { ApiError, downloadArtifact, getErrorMessage } from "../../services/api";
 import { Alert, Button } from "../common";
+import { getMediaUrlState } from "../../utils/media";
 
 function fileKind(file: AgentFileView): "image" | "video" | "audio" | "file" {
   if (file.mimeType.startsWith("image/")) return "image";
   if (file.mimeType.startsWith("video/")) return "video";
   if (file.mimeType.startsWith("audio/")) return "audio";
   return "file";
-}
-
-function isExpired(file: AgentFileView): boolean {
-  return Boolean(file.urlExpiresAt && Date.parse(file.urlExpiresAt) <= Date.now());
 }
 
 function artifactLabel(artifact: AgentArtifactView): string {
@@ -30,18 +27,22 @@ function MediaPreview({
   onOpen: () => void;
 }) {
   const [previewFailed, setPreviewFailed] = useState(false);
-  const expired = isExpired(file);
+  const urlState = getMediaUrlState(file);
   const kind = fileKind(file);
   const label = artifactLabel(artifact);
 
-  if (expired || previewFailed) {
+  if (urlState !== "valid" || previewFailed) {
     return (
       <div className="flex aspect-[4/3] flex-col items-center justify-center bg-zinc-900 p-6 text-center">
-        <File className="size-8 text-zinc-600" aria-hidden="true" />
+        <File className="size-8 text-ink-subtle" aria-hidden="true" />
         <p className="mt-3 text-sm text-zinc-400">
-          {expired ? "This media URL has expired." : "The preview could not be loaded."}
+          {urlState === "invalid"
+            ? "This media URL is invalid."
+            : urlState === "expired"
+              ? "This media URL has expired."
+              : "The preview could not be loaded."}
         </p>
-        <p className="mt-1 max-w-xs text-xs leading-5 text-zinc-600">
+        <p className="mt-1 max-w-xs text-xs leading-5 text-ink-subtle">
           Refresh the artifact to request a new URL from fal, then try the preview or download
           again.
         </p>
@@ -87,7 +88,7 @@ function MediaPreview({
   if (kind === "audio") {
     return (
       <div className="flex aspect-[4/3] flex-col items-center justify-center bg-zinc-900 p-6">
-        <File className="size-8 text-zinc-600" aria-hidden="true" />
+        <File className="size-8 text-ink-subtle" aria-hidden="true" />
         <audio
           src={file.url}
           className="mt-5 w-full"
@@ -102,9 +103,9 @@ function MediaPreview({
 
   return (
     <div className="flex aspect-[4/3] flex-col items-center justify-center bg-zinc-900 p-6 text-center">
-      <File className="size-8 text-zinc-600" aria-hidden="true" />
+      <File className="size-8 text-ink-subtle" aria-hidden="true" />
       <p className="mt-3 text-sm text-zinc-400">{file.mimeType}</p>
-      <p className="mt-1 text-xs text-zinc-600">Preview is not available for this file type.</p>
+      <p className="mt-1 text-xs text-ink-subtle">Preview is not available for this file type.</p>
     </div>
   );
 }
@@ -168,7 +169,8 @@ export function ArtifactCard({ artifact, onRefresh }: ArtifactCardProps) {
 
   const kind = fileKind(file);
   const FileIcon = kind === "image" ? Image : kind === "video" ? Video : File;
-  const expired = isExpired(file);
+  const urlState = getMediaUrlState(file);
+  const expired = urlState === "expired";
 
   return (
     <article className="overflow-hidden rounded-2xl border border-zinc-800 bg-[#17171a]">
@@ -194,7 +196,7 @@ export function ArtifactCard({ artifact, onRefresh }: ArtifactCardProps) {
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h3 className="text-sm font-medium text-zinc-200">{artifactLabel(artifact)}</h3>
-            <p className="mt-1 flex items-center gap-1.5 text-xs capitalize text-zinc-500">
+            <p className="mt-1 flex items-center gap-1.5 text-xs capitalize text-ink-subtle">
               <FileIcon className="size-3.5" aria-hidden="true" />
               {file.role} · {file.mimeType}
             </p>
@@ -211,19 +213,21 @@ export function ArtifactCard({ artifact, onRefresh }: ArtifactCardProps) {
           </Button>
         </div>
 
-        <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-zinc-600">
+        <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-ink-subtle">
           <span className="max-w-full truncate">Artifact ID: {artifact.id}</span>
           {file.urlExpiresAt ? (
             <span className={expired ? "text-red-400" : ""}>
               {expired
                 ? "URL expired"
-                : `URL expires ${new Date(file.urlExpiresAt).toLocaleString()}`}
+                : Number.isFinite(Date.parse(file.urlExpiresAt))
+                  ? `URL expires ${new Date(file.urlExpiresAt).toLocaleString()}`
+                  : "URL expiry unavailable"}
             </span>
           ) : null}
         </div>
 
         {artifact.files.length > 1 ? (
-          <label className="mt-3 block text-xs text-zinc-500">
+          <label className="mt-3 block text-xs text-ink-subtle">
             File
             <select
               value={selectedIndex}
@@ -250,7 +254,7 @@ export function ArtifactCard({ artifact, onRefresh }: ArtifactCardProps) {
             <Download className="size-4" aria-hidden="true" />
             {downloading === selectedIndex ? "Downloading…" : "Download"}
           </Button>
-          {!expired ? (
+          {urlState === "valid" ? (
             <Button
               variant="secondary"
               onClick={() => window.open(file.url, "_blank", "noopener,noreferrer")}

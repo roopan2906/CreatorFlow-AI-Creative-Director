@@ -14,19 +14,3 @@ export function formatRelativeTime(value: string): string {
   if (days < 7) return `${days}d ago`;
   return new Date(timestamp).toLocaleDateString();
 }
-
-export function formatDimensions(width: number, height: number): string {
-  const divisor = greatestCommonDivisor(width, height);
-  return `${width} × ${height} · ${width / divisor}:${height / divisor}`;
-}
-
-function greatestCommonDivisor(left: number, right: number): number {
-  let a = left;
-  let b = right;
-  while (b !== 0) {
-    const remainder = a % b;
-    a = b;
-    b = remainder;
-  }
-  return a || 1;
-}

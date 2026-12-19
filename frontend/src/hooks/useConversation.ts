@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type {
   AnswerSubmissionView,
@@ -21,6 +21,7 @@ export function useConversation(
   const [reconnecting, setReconnecting] = useState(false);
   const [reconnectNonce, setReconnectNonce] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const cancelCommands = useRef<Map<string, string>>(new Map());
 
   const refresh = useCallback(async () => {
     if (!conversationId) {
@@ -225,8 +226,11 @@ export function useConversation(
     async (responseId: string): Promise<boolean> => {
       setCancelling(true);
       setError(null);
+      const commandId = cancelCommands.current.get(responseId) ?? crypto.randomUUID();
+      cancelCommands.current.set(responseId, commandId);
       try {
-        const result = await api.cancelResponse(responseId, crypto.randomUUID());
+        const result = await api.cancelResponse(responseId, commandId);
+        cancelCommands.current.delete(responseId);
         setConversation(result.conversation);
         onConversationChanged();
         return true;
@@ -271,8 +275,12 @@ export function useConversation(
 
   const reconnect = useCallback(() => {
     setError(null);
-    setReconnectNonce((value) => value + 1);
-  }, []);
+    if (activeResponseId) {
+      setReconnectNonce((value) => value + 1);
+    } else {
+      void refresh();
+    }
+  }, [activeResponseId, refresh]);
 
   return {
     conversation,

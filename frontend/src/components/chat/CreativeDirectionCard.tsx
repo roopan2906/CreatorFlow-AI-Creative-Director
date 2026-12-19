@@ -29,7 +29,7 @@ export function CreativeDirectionCard({ direction }: { direction: CreativeDirect
       <dl className="mt-4 grid gap-3 sm:grid-cols-2">
         {visibleFields.map((field) => (
           <div key={field.key} className="rounded-xl bg-zinc-950/40 p-3">
-            <dt className="text-[11px] tracking-wide text-zinc-500 uppercase">{field.label}</dt>
+            <dt className="text-[11px] tracking-wide text-ink-subtle uppercase">{field.label}</dt>
             <dd className="mt-1 text-sm text-zinc-300">{direction[field.key]}</dd>
           </div>
         ))}

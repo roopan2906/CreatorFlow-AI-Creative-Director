@@ -158,6 +158,30 @@ export interface ArtifactView extends AgentArtifactView {
   updatedAt: string;
 }
 
+export type MediaUrlState = "valid" | "expired" | "invalid";
+
+export function getMediaUrlState(
+  file: Pick<AgentFileView, "url" | "urlExpiresAt">,
+  now = Date.now(),
+): MediaUrlState {
+  try {
+    const url = new URL(file.url);
+    if (url.protocol !== "https:") {
+      return "invalid";
+    }
+  } catch {
+    return "invalid";
+  }
+
+  if (file.urlExpiresAt) {
+    const expiry = Date.parse(file.urlExpiresAt);
+    if (Number.isFinite(expiry) && expiry <= now) {
+      return "expired";
+    }
+  }
+  return "valid";
+}
+
 export interface ConversationSummary {
   id: string;
   title: string;

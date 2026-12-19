@@ -9,6 +9,7 @@ import {
 import { MAX_PROMPT_LENGTH, type ArtifactView } from "@creatorflow/shared";
 import { ArrowUp, Image, Info } from "lucide-react";
 import { Alert, Button } from "../common";
+import { getMediaUrlState } from "../../utils/media";
 
 export interface PromptComposerHandle {
   setPrompt: (value: string) => void;
@@ -72,7 +73,8 @@ export const PromptComposer = forwardRef<PromptComposerHandle, PromptComposerPro
         return;
       }
 
-      const refineArtifactId = referenceArtifact && useReference ? referenceArtifact.id : null;
+      const refineArtifactId =
+        referenceArtifact && useReference && referenceImage ? referenceArtifact.id : null;
       const previous = lastAttempt.current;
       const commandId =
         previous?.content === content && previous.refineArtifactId === refineArtifactId
@@ -101,8 +103,8 @@ export const PromptComposer = forwardRef<PromptComposerHandle, PromptComposerPro
       }
     };
 
-    const referenceImage = referenceArtifact?.files.find((file) =>
-      file.mimeType.startsWith("image/"),
+    const referenceImage = referenceArtifact?.files.find(
+      (file) => file.mimeType.startsWith("image/") && getMediaUrlState(file) === "valid",
     );
 
     return (
@@ -127,7 +129,7 @@ export const PromptComposer = forwardRef<PromptComposerHandle, PromptComposerPro
             maxLength={MAX_PROMPT_LENGTH}
             disabled={disabled || isSending}
             placeholder="Describe your idea, style, mood, format, and audience…"
-            className="max-h-56 min-h-24 w-full resize-y rounded-2xl bg-transparent px-3 py-2 text-[15px] leading-7 text-zinc-100 outline-none placeholder:text-zinc-600 disabled:cursor-not-allowed disabled:opacity-60"
+            className="max-h-56 min-h-24 w-full resize-y rounded-2xl bg-transparent px-3 py-2 text-[15px] leading-7 text-zinc-100 outline-none placeholder:text-ink-subtle disabled:cursor-not-allowed disabled:opacity-60"
           />
 
           {referenceArtifact && referenceImage ? (
@@ -152,7 +154,7 @@ export const PromptComposer = forwardRef<PromptComposerHandle, PromptComposerPro
           ) : null}
 
           <div className="flex items-end justify-between gap-3 px-2 pb-1">
-            <div className="text-[11px] leading-5 text-zinc-600">
+            <div className="text-[11px] leading-5 text-ink-subtle">
               <p>Ctrl/⌘ + Enter to send</p>
               <p className={value.length >= MAX_PROMPT_LENGTH ? "text-amber-400" : ""}>
                 {value.length.toLocaleString()} / {MAX_PROMPT_LENGTH.toLocaleString()}
@@ -172,7 +174,7 @@ export const PromptComposer = forwardRef<PromptComposerHandle, PromptComposerPro
 
         {blockedReason ? (
           <p
-            className="mt-3 flex items-center justify-center gap-2 text-center text-xs leading-5 text-zinc-500"
+            className="mt-3 flex items-center justify-center gap-2 text-center text-xs leading-5 text-ink-subtle"
             role="status"
           >
             <Info className="size-3.5 shrink-0" aria-hidden="true" />

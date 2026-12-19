@@ -70,7 +70,7 @@ function GenerationSettingsForm({
           </option>
         ))}
       </select>
-      <p className="mt-2 text-xs leading-5 text-zinc-600">
+      <p className="mt-2 text-xs leading-5 text-ink-subtle">
         Passed as the agent request’s aspect-ratio preference. The agent and selected model remain
         responsible for the final output.
       </p>
@@ -86,7 +86,7 @@ function GenerationSettingsForm({
         />
         <span>
           <span className="block text-sm font-medium text-zinc-200">Creative Director Mode</span>
-          <span className="mt-1 block text-xs leading-5 text-zinc-500">
+          <span className="mt-1 block text-xs leading-5 text-ink-subtle">
             Ask the agent for explicit art direction. Only valid direction returned by the agent is
             displayed; missing values are never fabricated.
           </span>
@@ -104,7 +104,7 @@ function GenerationSettingsForm({
         />
         <span>
           <span className="block text-sm font-medium text-zinc-200">Reduce interface motion</span>
-          <span className="mt-1 block text-xs leading-5 text-zinc-500">
+          <span className="mt-1 block text-xs leading-5 text-ink-subtle">
             Minimize nonessential transitions and loading animation in this browser.
           </span>
         </span>

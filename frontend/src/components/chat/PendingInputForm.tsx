@@ -113,7 +113,7 @@ export function PendingInputForm({
           </h3>
           <p className="mt-1 text-sm leading-6 text-zinc-400">{input.prompt}</p>
           {input.expiresAt ? (
-            <p className="mt-2 text-xs text-zinc-600">
+            <p className="mt-2 text-xs text-ink-subtle">
               Expires {new Date(input.expiresAt).toLocaleString()}
             </p>
           ) : null}
@@ -153,7 +153,7 @@ export function PendingInputForm({
                         <span>
                           <span className="block">{option.label}</span>
                           {option.description ? (
-                            <span className="mt-1 block text-xs text-zinc-500">
+                            <span className="mt-1 block text-xs text-ink-subtle">
                               {option.description}
                             </span>
                           ) : null}
@@ -163,7 +163,7 @@ export function PendingInputForm({
                   })}
                 </div>
                 {question.allowText ? (
-                  <label className="mt-3 block text-xs text-zinc-500">
+                  <label className="mt-3 block text-xs text-ink-subtle">
                     Additional detail (optional when an option is selected)
                     <textarea
                       value={state.text}

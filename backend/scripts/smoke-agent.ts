@@ -34,6 +34,7 @@ async function main(): Promise<void> {
       agent.responses?.retrieve,
       agent.responses?.stream,
       agent.responses?.answer,
+      agent.responses?.cancel,
       agent.artifacts?.retrieve,
     ];
 

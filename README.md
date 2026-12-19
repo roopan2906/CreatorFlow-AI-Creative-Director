@@ -2,73 +2,86 @@
 
 **From imagination to creation.**
 
-CreatorFlow is planned as a conversational AI creative workspace built with React, TypeScript, and the official fal Agent SDK. It will turn natural-language creative direction into generated media while preserving conversation context for follow-up refinements.
+CreatorFlow is a conversational creative workspace for turning natural-language art direction into real media through the official fal Agent SDK. It preserves conversation and source-artifact context for refinements, renders SDK-derived status and pending inputs, and keeps guest-scoped local history.
 
-> **Current status: Phase 1 foundation.** The application shells, tooling, backend health endpoint, and pinned SDK integration harness are implemented and locally verified. The full chat and generation workflow is not implemented yet. Live image generation has not been run in this environment because no fal credential is configured.
+> **Verification boundary:** the application, recovery logic, production build, and browser workflows are implemented and locally verified. **No live fal generation has been run in this environment because no AGENT-enabled `FAL_KEY` is configured.** Real media success, live pending inputs, and live SDK error compatibility therefore remain unverified. The app never substitutes mocks or static images for generation.
 
-## Implemented in Phase 1
+## Implemented V1 workflow
 
-- npm workspaces for a React frontend and an Express backend.
-- React 19, TypeScript 6 in strict mode, Vite 8, and Tailwind CSS 4.
-- ESLint 10 with React hooks and TypeScript rules.
-- Prettier formatting and ignore rules for credentials, dependencies, builds, and local data.
-- A minimal responsive welcome screen; no nonfunctional chat controls are presented yet.
-- An Express server bound to `0.0.0.0`, with `GET /api/health` and JSON 404 handling.
-- A Vite development proxy for same-origin browser requests to `/api`.
-- The official `@fal-ai/client` pinned exactly to `1.11.0-alpha.4` on the backend.
-- An offline Agent export/initialization check and a real image-generation smoke script.
+- Responsive dark-charcoal React workspace with accessible sidebar, mobile drawer, welcome state, multiline composer, and keyboard-focus states.
+- Real backend execution through `@fal-ai/client` pinned exactly to `1.11.0-alpha.4`; the browser never imports fal or receives `FAL_KEY`.
+- Conversation IDs, response IDs, complete SDK snapshots, operation status, assistant text, and artifact metadata persisted through a repository interface.
+- Server-sent events using replace-by-snapshot updates, native reconnect, manual recovery, and saved-response retrieval after disconnects.
+- Idempotent message, answer, and cancellation commands with exact request fingerprints and SDK idempotency keys.
+- Creative Director Mode with agent-provided direction only; malformed or missing direction is never fabricated.
+- Clarifications and approvals rendered from actual `pending_inputs`, validated on the backend, and answered against the same response ID.
+- Contextual image refinement using the fal conversation ID and a `fal.input_artifact` reference to the latest generated image selected by the user.
+- Local guest-scoped conversations, an Explore artifact gallery, generation preferences, reduced motion, and confirmed history clearing.
+- Image/media preview, fresh SDK URL retrieval, expired/malformed URL states, source opening, and backend downloads with a 25 MB limit.
+- Express production hosting for the built SPA and same-origin `/api` routes; Vite proxying during development.
 
-## Technology stack
-
-- **Frontend:** React, TypeScript, Vite, Tailwind CSS
-- **Backend:** Node.js, Express
-- **AI:** official fal Agent SDK (`@fal-ai/client@1.11.0-alpha.4`)
-- **Development:** npm workspaces, ESLint, Prettier, strict TypeScript
+Video generation, reference uploads, pixel-level editing, model selection, cloud history, authentication, folders, collaboration, reusable skill libraries, and advanced generation controls are **V2 roadmap items**, not hidden or placeholder V1 controls. See [the roadmap](docs/ROADMAP.md).
 
 ## Prerequisites
 
 - Node.js **22.22 or later** (the SDK guide's recommended runtime)
 - npm 10 or later
-- For live generation only: a fal API key with the **AGENT** permission preset
+- For real generation only: a fal API key with the **AGENT** permission preset
 
-The local development runtime used for verification was Node `22.22.3` and npm `10.9.8`.
+The verified local runtime was Node `22.22.3` and npm `10.9.8`.
 
-## Installation
-
-From the repository root:
+## Install and run in development
 
 ```bash
 npm install
 ```
 
-To enable live Agent requests, copy the placeholder environment file:
+The app and credential-free checks do not require a key. To enable real generation, create `backend/.env` from the placeholder-only example and edit it locally:
 
 ```bash
 cp .env.example backend/.env
 ```
 
-Then edit `backend/.env` locally and replace `FAL_KEY` with your own AGENT-enabled key. You can also copy the file manually. **Never paste the key into chat or commit `backend/.env`.**
+Replace `FAL_KEY` with your own AGENT-enabled key. **Never paste the key into chat, browser code, or Git.** `backend/.env` is ignored.
 
-The application shells and offline checks do not require a credential.
-
-## Verification commands
+Run two terminals from the repository root:
 
 ```bash
-# Strict TypeScript checks for both workspaces
-npm run typecheck
+# Terminal 1 — API on 0.0.0.0:3001
+npm run dev:backend
 
-# ESLint and Prettier
-npm run lint
-npm run format:check
-
-# Production builds
-npm run build
-
-# Verify the real Agent package export and initialization; makes no generation request
-npm run check:agent
+# Terminal 2 — Vite on 0.0.0.0:5173
+npm run dev:frontend
 ```
 
-### Real Agent image-generation smoke test
+Open the Vite URL. Browser requests use relative `/api` URLs and the Vite server proxies them to the backend. Without a key, navigation and settings work; a generation attempt returns an honest configuration error and preserves a resumable saved command.
+
+## Run the production build
+
+```bash
+npm run build
+NODE_ENV=production npm run start --workspace backend
+```
+
+Open `http://localhost:3001`. Express serves `frontend/dist`, falls back to `index.html` for non-API SPA routes, and keeps API 404s as JSON. `HOST` and `PORT` can override the defaults. Deploy behind HTTPS: production enables the Secure guest cookie. Run only one backend process with the local JSON repository.
+
+## Verification
+
+```bash
+npm run format:check
+npm run typecheck
+npm run lint
+npm test
+npm run check:agent   # SDK exports/initialization only; no generation
+npm run build
+npm audit
+```
+
+The current suite has **17 passing tests** covering command idempotency, follow-up context, configuration recovery, pending-input validation, cancellation recovery, guest isolation, settings, SSE projection, static hosting, persistence, serializers, media refresh/download, URL validation, and download limits. SDK and HTTP test doubles are explicit; these are not live fal tests.
+
+Real Chromium verification covered desktop/mobile rendering, failure and retry, reload persistence, settings, empty Explore, SPA routes, history clearing, mobile focus trapping/Escape/restoration, and seven axe WCAG A/AA audits with zero violations. See [verification evidence](docs/VERIFICATION.md) and the genuine captures below.
+
+### Real Agent smoke test
 
 With a valid key in `backend/.env`:
 
@@ -76,66 +89,53 @@ With a valid key in `backend/.env`:
 npm run smoke:agent
 ```
 
-This submits a real request for a blue ceramic mug product photograph and **may incur fal charges**. It prints the actual response status, phase, conversation ID, assistant text, pending inputs, errors, and artifact files. It exits unsuccessfully if the Agent requests input, execution does not complete, or no image artifact with a file URL is returned.
+This submits a real blue-mug product-image request and **may incur fal charges**. It prints actual status, phase, conversation ID, text, pending inputs, errors, and artifact files. It fails unless execution completes with an image artifact. A successful smoke test is still required before marking the live acceptance gate complete.
 
-Without a key, the script stops before making a network request and explains how to configure `FAL_KEY`.
+## Screenshots
 
-## Run the applications
+These are genuine Chromium captures, not generated mockups.
 
-Use two terminals from the repository root.
+| Desktop welcome                                                         | Mobile welcome                                                        |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| ![CreatorFlow desktop welcome](docs/screenshots/01-welcome-desktop.png) | ![CreatorFlow mobile welcome](docs/screenshots/05-welcome-mobile.png) |
 
-Terminal 1 — backend on port 3001:
+| Settings                                                          | Honest configuration-failure recovery                                                        |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| ![CreatorFlow settings](docs/screenshots/03-settings-desktop.png) | ![Saved request after missing FAL_KEY](docs/screenshots/02-honest-configuration-failure.png) |
 
-```bash
-npm run dev:backend
-```
-
-Terminal 2 — frontend on port 5173:
-
-```bash
-npm run dev:frontend
-```
-
-Open the Vite URL printed in the second terminal. Browser API calls use relative `/api` URLs; the Vite server proxies them to the backend. The direct health endpoint is `GET /api/health` on the backend, and the same path works through the frontend proxy.
-
-Both development servers bind to `0.0.0.0`. Vite's development-only host check permits the sandbox preview host; production should use same-origin hosting rather than exposing the Vite development server.
+Additional captures cover [empty Explore](docs/screenshots/04-explore-empty.png) and [mobile navigation](docs/screenshots/06-mobile-navigation.png). **No media-success screenshot is included because no real artifact has been generated.**
 
 ## Project structure
 
 ```text
-frontend/                  React application and Vite/Tailwind configuration
-  src/App.tsx              Minimal Phase 1 welcome screen
-  src/main.tsx             React entry point
+frontend/                 React, Vite, Tailwind, Lucide, routes and media UI
+  src/components/        Chat, pending-input, layout, common and artifact components
+  src/hooks/             Conversation, history, stream recovery and settings state
+  src/services/api.ts    Credentialed same-origin HTTP, download and EventSource client
 backend/
-  src/app.ts               Express application and health route
-  src/server.ts            HTTP server startup and port validation
-  src/services/
-    fal-agent.service.ts   Only backend module that initializes the fal Agent client
-  scripts/
-    load-env.mjs           Optional backend/.env loader safe for watch mode
-    smoke-agent.ts         Offline export check and real generation smoke test
-docs/
-  SDK_RESEARCH.md          Official API findings and verification evidence
-  IMPLEMENTATION_CHECKLIST.md
-.env.example               Placeholder names only; no credentials
+  src/routes/            Conversation, response/SSE, artifact and settings routes
+  src/services/          SDK orchestration, requests, serializers and media handling
+  src/storage/           Repository contract and atomic single-process JSON adapter
+  src/middleware/        Guest scope, validation, rate limits and public errors
+  test/                  Node tests with explicit SDK/HTTP test doubles
+shared/                  Isomorphic DTOs, settings and status/URL helpers
+docs/                    Product, architecture, roadmap, SDK research and evidence
 ```
 
-## Important Phase 1 decisions
+## Local data and security limits
 
-- **Exact SDK pin:** the official Agent guides pin `1.11.0-alpha.4`. Package inspection found that the current `latest` and `alpha` dist-tags do not expose the same main-entry Agent API, so upgrading blindly would break the integration.
-- **Server-only credentials:** React never imports the fal SDK. The backend reads `FAL_KEY` only in `fal-agent.service.ts`.
-- **TypeScript 6.0.3:** the current `typescript-eslint` release declares support for TypeScript `<6.1`; TypeScript 7.1.2 is therefore not used.
-- **Optional env loading:** Node 22 watch mode attempted to watch a missing `.env` file when `--env-file-if-exists` was used. The small loader avoids that startup failure without requiring a credential file.
-- **No mock generation:** the product contains no simulated Agent responses or static substitute images.
-
-## Current limitations
-
-- Conversational messages, generation routes, streaming, refinement, history, downloads, and media cards are later phases.
-- The welcome screen is intentionally minimal until the real SDK workflow is proven.
-- Live generation remains unverified until an AGENT-enabled key is supplied locally.
-- Local persistence and multi-user authentication are not implemented yet.
+- History is stored in `backend/data/creatorflow.json` by default; set `CREATORFLOW_DATA_FILE` to override it. The directory/file is ignored by Git.
+- A random HttpOnly guest cookie scopes records. This is **not authentication** and is not sufficient for a hostile multi-tenant public deployment.
+- JSON writes are atomic and mutations are serialized within one process. Use a database adapter before multi-process or cloud deployment.
+- Generation and general API rate limits are enabled. There is no general-purpose fal proxy.
+- Media downloads require valid HTTPS URLs, disallow redirects, time out upstream requests, and enforce a 25 MB response limit.
+- Agent text and direction are rendered as text by React, not injected as HTML.
 
 ## Documentation
 
-- [SDK research and verification](docs/SDK_RESEARCH.md)
-- [Running implementation checklist](docs/IMPLEMENTATION_CHECKLIST.md)
+- [Product engineering decisions](docs/PRODUCT_DECISIONS.md)
+- [Architecture and recovery](docs/ARCHITECTURE.md)
+- [V1/V2 roadmap](docs/ROADMAP.md)
+- [Official SDK research](docs/SDK_RESEARCH.md)
+- [Verification evidence and remaining gates](docs/VERIFICATION.md)
+- [Implementation checklist](docs/IMPLEMENTATION_CHECKLIST.md)

@@ -127,6 +127,13 @@ test("media download rejects insecure URLs and files over 25 MB", async (context
   });
   assert.equal(fetchMock.mock.callCount(), 0);
 
+  url = "not a valid URL";
+  await assert.rejects(media.download("owner-a", "artifact_media", 0), (error: unknown) => {
+    assert.equal((error as HttpError).code, "MEDIA_URL_INVALID");
+    return true;
+  });
+  assert.equal(fetchMock.mock.callCount(), 0);
+
   url = "https://media.example/too-large.png";
   await assert.rejects(media.download("owner-a", "artifact_media", 0), (error: unknown) => {
     assert.equal((error as HttpError).status, 413);

@@ -371,11 +371,24 @@ export class AgentOrchestrationService {
     commandId: string,
   ): Promise<ResponseResult> {
     const conversation = await this.locateResponse(ownerId, responseId);
-    const existing = await this.store.read((data) =>
-      data.commands.find(
+    const existing = await this.store.read((data) => {
+      const byCommandId = data.commands.find(
         (command) => command.commandId === commandId && command.ownerId === ownerId,
-      ),
-    );
+      );
+      if (byCommandId) {
+        return byCommandId;
+      }
+      // A reload creates a fresh browser command ID. Resume the latest saved
+      // cancellation for this response so its original idempotency key is kept.
+      return data.commands
+        .filter(
+          (command) =>
+            command.ownerId === ownerId &&
+            command.kind === "cancel" &&
+            command.responseId === responseId,
+        )
+        .sort((left, right) => right.createdAt.localeCompare(left.createdAt))[0];
+    });
 
     if (existing) {
       if (existing.kind !== "cancel" || existing.responseId !== responseId) {

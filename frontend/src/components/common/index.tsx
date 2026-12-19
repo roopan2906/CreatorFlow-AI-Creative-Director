@@ -101,7 +101,7 @@ export function EmptyState({
         <Icon className="size-6" aria-hidden="true" />
       </div>
       <h2 className="text-lg font-semibold text-zinc-100">{title}</h2>
-      <p className="mt-2 max-w-md text-sm leading-6 text-zinc-500">{description}</p>
+      <p className="mt-2 max-w-md text-sm leading-6 text-ink-subtle">{description}</p>
       {action ? <div className="mt-6">{action}</div> : null}
     </div>
   );
@@ -110,7 +110,7 @@ export function EmptyState({
 export function LoadingState({ label }: { label: string }) {
   return (
     <div
-      className="flex items-center justify-center gap-3 py-16 text-sm text-zinc-500"
+      className="flex items-center justify-center gap-3 py-16 text-sm text-ink-subtle"
       role="status"
     >
       <LoaderCircle className="size-5 animate-spin text-violet-400" aria-hidden="true" />

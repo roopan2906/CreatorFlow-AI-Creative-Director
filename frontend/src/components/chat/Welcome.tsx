@@ -70,7 +70,7 @@ export function Welcome({ onSend, isSending, error, onDismissError }: WelcomePro
       />
 
       <div className="mt-10">
-        <p className="mb-4 text-xs font-medium tracking-wide text-zinc-500">
+        <p className="mb-4 text-xs font-medium tracking-wide text-ink-subtle">
           Start with a creative direction
         </p>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -95,7 +95,7 @@ export function Welcome({ onSend, isSending, error, onDismissError }: WelcomePro
                 <span className="mt-4 block text-sm font-medium text-zinc-200">
                   {suggestion.title}
                 </span>
-                <span className="mt-1 block text-xs leading-5 text-zinc-500">
+                <span className="mt-1 block text-xs leading-5 text-ink-subtle">
                   {suggestion.description}
                 </span>
               </button>

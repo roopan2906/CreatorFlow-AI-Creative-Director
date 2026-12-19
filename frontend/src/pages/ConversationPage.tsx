@@ -6,6 +6,7 @@ import { ChatThread } from "../components/chat/ChatThread";
 import { PromptComposer, type PromptComposerHandle } from "../components/chat/PromptComposer";
 import { Welcome } from "../components/chat/Welcome";
 import type { useConversation } from "../hooks/useConversation";
+import { getMediaUrlState } from "../utils/media";
 
 type ConversationController = ReturnType<typeof useConversation>;
 
@@ -79,7 +80,9 @@ export function ConversationPage({ controller }: { controller: ConversationContr
       .find(
         (artifact) =>
           artifact.mediaType === "image" &&
-          artifact.files.some((file) => file.mimeType.startsWith("image/")),
+          artifact.files.some(
+            (file) => file.mimeType.startsWith("image/") && getMediaUrlState(file) === "valid",
+          ),
       ) ?? null;
 
   return (
@@ -88,7 +91,7 @@ export function ConversationPage({ controller }: { controller: ConversationContr
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4">
           <div className="min-w-0">
             <h1 className="truncate text-sm font-semibold text-zinc-200">{conversation.title}</h1>
-            <p className="mt-1 text-xs text-zinc-600">
+            <p className="mt-1 text-xs text-ink-subtle">
               {controller.reconnecting
                 ? "Reconnecting to agent…"
                 : generationActive
