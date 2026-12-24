@@ -1,0 +1,19 @@
+# Dependencies and build output
+node_modules/
+**/dist/
+*.tsbuildinfo
+
+# Local credentials and configuration
+**/.env
+**/.env.*
+!**/.env.example
+
+# Local persistence and logs
+backend/data/
+*.log
+
+# Test and editor artifacts
+coverage/
+test-results/
+playwright-report/
+.DS_Store
